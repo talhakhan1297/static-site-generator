@@ -1,5 +1,5 @@
 import unittest
-from src.leadfnode import LeafNode
+from src.leafnode import LeafNode
 
 
 class TestLeafNode(unittest.TestCase):
