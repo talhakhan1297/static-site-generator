@@ -25,9 +25,75 @@ def split_nodes_delimiter(old_nodes: list[TextNode], delimiter: str, text_type: 
     return newlist
 
 
-def extract_markdown_images(text: str) -> list[tuple[str]]:
+def extract_markdown_images(text: str) -> list[tuple[str, str]]:
     return re.findall(r"!\[([^\[\]]*)\]\(([^\(\)]*)\)", text)
 
 
-def extract_markdown_links(text: str) -> list[tuple[str]]:
+def extract_markdown_links(text: str) -> list[tuple[str, str]]:
     return re.findall(r"(?<!!)\[([^\[\]]*)\]\(([^\(\)]*)\)", text)
+
+
+def split_nodes_image(old_nodes: list[TextNode]) -> list[TextNode]:
+    new_nodes = []
+
+    for old_node in old_nodes:
+        original_text = old_node.text
+
+        if old_node.text_type != TextType.TEXT:
+            if len(original_text) != 0:
+                new_nodes.append(old_node)
+            continue
+
+        images = extract_markdown_images(original_text)
+
+        if len(images) == 0:
+            if len(original_text) != 0:
+                new_nodes.append(old_node)
+            continue
+
+        text_to_split = original_text
+        for img in images:
+            image_alt = img[0]
+            image_link = img[1]
+            sections = text_to_split.split(f"![{image_alt}]({image_link})", 1)
+            if len(sections) != 2:
+                raise ValueError("invalid markdown, image section not closed")
+            if len(sections[0]) != 0:
+                new_nodes.append(TextNode(sections[0], TextType.TEXT))
+            new_nodes.append(TextNode(image_alt, TextType.IMAGE, image_link))
+            text_to_split = sections[1]
+
+    return new_nodes
+
+
+def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
+    new_nodes = []
+
+    for old_node in old_nodes:
+        original_text = old_node.text
+
+        if old_node.text_type != TextType.TEXT:
+            if len(original_text) != 0:
+                new_nodes.append(old_node)
+            continue
+
+        if len(extract_markdown_links(original_text)) == 0:
+            if len(original_text) != 0:
+                new_nodes.append(old_node)
+            continue
+
+        links = extract_markdown_links(original_text)
+
+        text_to_split = original_text
+        for link in links:
+            anchor_text = link[0]
+            url = link[1]
+            sections = text_to_split.split(f"[{anchor_text}]({url})", 1)
+            if len(sections) != 2:
+                raise ValueError("invalid markdown, image section not closed")
+            if len(sections[0]) != 0:
+                new_nodes.append(TextNode(sections[0], TextType.TEXT))
+            new_nodes.append(TextNode(anchor_text, TextType.LINK, url))
+            text_to_split = sections[1]
+
+    return new_nodes
