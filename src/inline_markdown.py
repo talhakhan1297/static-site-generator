@@ -7,8 +7,6 @@ def split_nodes_delimiter(old_nodes: list[TextNode], delimiter: str, text_type: 
     for node in old_nodes:
         if node.text_type != TextType.TEXT:
             newlist.append(node)
-        elif delimiter not in node.text:
-            raise Exception("Invalid delimiter provided")
         else:
             splt = node.text.split(delimiter)
             if len(splt) % 2 == 0:
@@ -101,3 +99,13 @@ def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
             new_nodes.append(TextNode(text_to_split, TextType.TEXT))
 
     return new_nodes
+
+
+def text_to_textnodes(text: str):
+    italic_split = split_nodes_delimiter(
+        [TextNode(text, TextType.TEXT)], "_", TextType.ITALIC)
+    bold_split = split_nodes_delimiter(italic_split, "**", TextType.BOLD)
+    code_split = split_nodes_delimiter(bold_split, "`", TextType.CODE)
+    img_split = split_nodes_image(code_split)
+    link_split = split_nodes_link(img_split)
+    return link_split
