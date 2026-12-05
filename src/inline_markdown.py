@@ -62,6 +62,8 @@ def split_nodes_image(old_nodes: list[TextNode]) -> list[TextNode]:
                 new_nodes.append(TextNode(sections[0], TextType.TEXT))
             new_nodes.append(TextNode(image_alt, TextType.IMAGE, image_link))
             text_to_split = sections[1]
+        if text_to_split != "":
+            new_nodes.append(TextNode(text_to_split, TextType.TEXT))
 
     return new_nodes
 
@@ -77,12 +79,12 @@ def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
                 new_nodes.append(old_node)
             continue
 
-        if len(extract_markdown_links(original_text)) == 0:
+        links = extract_markdown_links(original_text)
+
+        if len(links) == 0:
             if len(original_text) != 0:
                 new_nodes.append(old_node)
             continue
-
-        links = extract_markdown_links(original_text)
 
         text_to_split = original_text
         for link in links:
@@ -95,5 +97,7 @@ def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
                 new_nodes.append(TextNode(sections[0], TextType.TEXT))
             new_nodes.append(TextNode(anchor_text, TextType.LINK, url))
             text_to_split = sections[1]
+        if text_to_split != "":
+            new_nodes.append(TextNode(text_to_split, TextType.TEXT))
 
     return new_nodes
