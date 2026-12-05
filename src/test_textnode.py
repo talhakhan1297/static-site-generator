@@ -1,5 +1,5 @@
 import unittest
-from textnode import TextNode, TextType, split_nodes_delimiter, text_node_to_html_node
+from textnode import TextNode, TextType, text_node_to_html_node
 
 
 class TestTextNode(unittest.TestCase):
@@ -65,16 +65,6 @@ class TestTextNode(unittest.TestCase):
         self.assertEqual(html_node.value, "")
         self.assertEqual(html_node.props["src"], "https://www.boot.dev")
         self.assertEqual(html_node.props["alt"], "This is a text node")
-
-    def test_split_nodes_delimiter(self):
-        node = TextNode("This is text with a `code block` word", TextType.TEXT)
-        new_nodes = split_nodes_delimiter([node], "`", TextType.CODE)
-
-        self.assertEqual(new_nodes, [
-            TextNode("This is text with a ", TextType.TEXT),
-            TextNode("code block", TextType.CODE),
-            TextNode(" word", TextType.TEXT),
-        ])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,24 @@
+from textnode import TextNode, TextType
+
+
+def split_nodes_delimiter(old_nodes: list[TextNode], delimiter: str, text_type: TextType) -> list[TextNode]:
+    newlist = []
+    for node in old_nodes:
+        if node.text_type != TextType.TEXT:
+            newlist.append(node)
+        elif delimiter not in node.text:
+            raise Exception("Invalid delimiter provided")
+        else:
+            splt = node.text.split(delimiter)
+            if len(splt) % 2 == 0:
+                raise ValueError(
+                    "invalid markdown, formatted section not closed")
+            for i in range(len(splt)):
+                if splt[i] == "":
+                    continue
+                if i % 2 == 0:
+                    newlist.append(TextNode(splt[i], TextType.TEXT))
+                else:
+                    newlist.append(TextNode(splt[i], text_type))
+
+    return newlist

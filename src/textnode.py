@@ -54,5 +54,7 @@ def split_nodes_delimiter(old_nodes: list[TextNode], delimiter: str, text_type: 
             for chunk in splt:
                 if f"{delimiter}{chunk}{delimiter}" in node.text:
                     newlist.append(TextNode(chunk, text_type))
+                else:
+                    newlist.append(TextNode(chunk, TextType.TEXT))
 
     return newlist
