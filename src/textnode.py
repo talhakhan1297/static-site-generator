@@ -40,3 +40,19 @@ def text_node_to_html_node(text_node: TextNode) -> LeafNode:
             return LeafNode("img", "", props={"alt": text_node.text, "src": text_node.url})
         case _:
             raise Exception("Invalid Text Type")
+
+
+def split_nodes_delimiter(old_nodes: list[TextNode], delimiter: str, text_type: TextType) -> list[TextNode]:
+    newlist = []
+    for node in old_nodes:
+        if node.text_type != TextType.TEXT:
+            newlist.append(node)
+        elif delimiter not in node.text:
+            raise Exception("Invalid delimiter provided")
+        else:
+            splt = node.text.split(delimiter)
+            for chunk in splt:
+                if f"{delimiter}{chunk}{delimiter}" in node.text:
+                    newlist.append(TextNode(chunk, text_type))
+
+    return newlist
