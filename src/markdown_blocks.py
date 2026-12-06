@@ -85,6 +85,10 @@ def text_to_children(text: str) -> list[HTMLNode]:
     for text_node in text_nodes:
         html_node = text_node_to_html_node(text_node)
         children.append(html_node)
+
+    if len(children) == 0:
+        raise Exception()
+
     return children
 
 
@@ -150,3 +154,12 @@ def quote_to_html_node(block: str) -> ParentNode:
     content = " ".join(new_lines)
     children = text_to_children(content)
     return ParentNode("blockquote", children)
+
+
+def extract_title(markdown: str) -> str:
+    lines = markdown.split("\n")
+    for line in lines:
+        if line.startswith("# "):
+            if len(line) > 2:
+                return line[2:].strip()
+    raise Exception("H1 header not found")

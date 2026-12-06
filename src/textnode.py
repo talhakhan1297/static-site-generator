@@ -25,6 +25,9 @@ class TextNode:
 
 
 def text_node_to_html_node(text_node: TextNode) -> LeafNode:
+    if text_node.text == None or text_node.text == "":
+        raise Exception("missing text from text node")
+
     match(text_node.text_type):
         case TextType.TEXT:
             return LeafNode(None, text_node.text)
