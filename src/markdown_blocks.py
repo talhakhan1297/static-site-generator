@@ -1,5 +1,10 @@
 from enum import Enum
 
+from htmlnode import HTMLNode
+from inline_markdown import text_to_textnodes
+from parentnode import ParentNode
+from textnode import TextNode, TextType, text_node_to_html_node
+
 
 class BlockType(Enum):
     PARAGRAPH = "paragraph"
@@ -11,71 +16,137 @@ class BlockType(Enum):
 
 
 def markdown_to_blocks(markdown: str) -> list[str]:
-    mkblocks = markdown.split("\n\n")
-    blocks = []
+    blocks = markdown.split("\n\n")
+    filtered_blocks = []
+    for block in blocks:
+        if block == "":
+            continue
+        block = block.strip()
+        filtered_blocks.append(block)
+    return filtered_blocks
 
-    for block in mkblocks:
-        blk = block.strip()
 
-        if blk != "":
-            blocks.append(blk)
-    return blocks
+def block_to_block_type(block: str) -> BlockType:
+    lines = block.split("\n")
 
-
-def block_to_block_type(markdown_block: str) -> BlockType:
-    if len(markdown_block) == 0:
-        raise Exception("Invalid input: Empty block")
-
-    if is_heading(markdown_block):
+    if block.startswith(("# ", "## ", "### ", "#### ", "##### ", "###### ")):
         return BlockType.HEADING
-    elif is_code(markdown_block):
+    if len(lines) > 1 and lines[0].startswith("```") and lines[-1].startswith("```"):
         return BlockType.CODE
-    elif is_quote(markdown_block):
-        return BlockType.QUOTE
-    elif is_uolist(markdown_block):
-        return BlockType.UNORDERED_LIST
-    elif is_olist(markdown_block):
-        return BlockType.ORDERED_LIST
-    else:
-        return BlockType.PARAGRAPH
-
-
-def is_heading(markdown_block: str) -> bool:
-    return markdown_block.startswith(("# ", "## ", "### ", "#### ", "##### ", "###### "))
-
-
-def is_code(markdown_block: str) -> bool:
-    lines = markdown_block.split("\n")
-    return len(lines) > 1 and lines[0].startswith("```") and lines[-1].startswith("```")
-
-
-def is_quote(markdown_block: str) -> bool:
-    lines = markdown_block.split("\n")
-    if markdown_block.startswith(">"):
+    if block.startswith(">"):
         for line in lines:
             if not line.startswith(">"):
-                return False
-        return True
-    return False
-
-
-def is_uolist(markdown_block: str) -> bool:
-    lines = markdown_block.split("\n")
-    if markdown_block.startswith("- "):
+                return BlockType.PARAGRAPH
+        return BlockType.QUOTE
+    if block.startswith("- "):
         for line in lines:
             if not line.startswith("- "):
-                return False
-        return True
-    return False
+                return BlockType.PARAGRAPH
+        return BlockType.UNORDERED_LIST
+    if block.startswith("1. "):
+        i = 1
+        for line in lines:
+            if not line.startswith(f"{i}. "):
+                return BlockType.PARAGRAPH
+            i += 1
+        return BlockType.ORDERED_LIST
+    return BlockType.PARAGRAPH
 
 
-def is_olist(markdown_block: str) -> bool:
-    if not markdown_block.startswith("1. "):
-        return False
+def markdown_to_html_node(markdown: str) -> ParentNode:
+    blocks = markdown_to_blocks(markdown)
+    children = []
+    for block in blocks:
+        html_node = block_to_html_node(block)
+        children.append(html_node)
+    return ParentNode("div", children, None)
 
-    lines = markdown_block.splitlines()
-    for index in range(len(lines)):
-        line = lines[index]
-        if not line.startswith(f"{index + 1}. "):
-            return False
-    return True
+
+def block_to_html_node(block: str) -> ParentNode:
+    block_type = block_to_block_type(block)
+    if block_type == BlockType.PARAGRAPH:
+        return paragraph_to_html_node(block)
+    if block_type == BlockType.HEADING:
+        return heading_to_html_node(block)
+    if block_type == BlockType.CODE:
+        return code_to_html_node(block)
+    if block_type == BlockType.ORDERED_LIST:
+        return olist_to_html_node(block)
+    if block_type == BlockType.UNORDERED_LIST:
+        return ulist_to_html_node(block)
+    if block_type == BlockType.QUOTE:
+        return quote_to_html_node(block)
+    raise ValueError("invalid block type")
+
+
+def text_to_children(text: str) -> list[HTMLNode]:
+    text_nodes = text_to_textnodes(text)
+    children = []
+    for text_node in text_nodes:
+        html_node = text_node_to_html_node(text_node)
+        children.append(html_node)
+    return children
+
+
+def paragraph_to_html_node(block: str) -> ParentNode:
+    lines = block.split("\n")
+    paragraph = " ".join(lines)
+    children = text_to_children(paragraph)
+    return ParentNode("p", children)
+
+
+def heading_to_html_node(block: str) -> ParentNode:
+    level = 0
+    for char in block:
+        if char == "#":
+            level += 1
+        else:
+            break
+    if level + 1 >= len(block):
+        raise ValueError(f"invalid heading level: {level}")
+    text = block[level + 1:]
+    children = text_to_children(text)
+    return ParentNode(f"h{level}", children)
+
+
+def code_to_html_node(block: str) -> ParentNode:
+    if not block.startswith("```") or not block.endswith("```"):
+        raise ValueError("invalid code block")
+    text = block[4:-3]
+    raw_text_node = TextNode(text, TextType.TEXT)
+    child = text_node_to_html_node(raw_text_node)
+    code = ParentNode("code", [child])
+    return ParentNode("pre", [code])
+
+
+def olist_to_html_node(block: str) -> ParentNode:
+    items = block.split("\n")
+    html_items = []
+    for item in items:
+        parts = item.split(". ", 1)
+        text = parts[1]
+        children = text_to_children(text)
+        html_items.append(ParentNode("li", children))
+    return ParentNode("ol", html_items)
+
+
+def ulist_to_html_node(block: str) -> ParentNode:
+    items = block.split("\n")
+    html_items = []
+    for item in items:
+        text = item[2:]
+        children = text_to_children(text)
+        html_items.append(ParentNode("li", children))
+    return ParentNode("ul", html_items)
+
+
+def quote_to_html_node(block: str) -> ParentNode:
+    lines = block.split("\n")
+    new_lines = []
+    for line in lines:
+        if not line.startswith(">"):
+            raise ValueError("invalid quote block")
+        new_lines.append(line.lstrip(">").strip())
+    content = " ".join(new_lines)
+    children = text_to_children(content)
+    return ParentNode("blockquote", children)
